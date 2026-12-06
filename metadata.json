@@ -1,0 +1,6 @@
+{
+  "name": "AileFinans AI",
+  "description": "Türkiye ekonomisine özel, yapay zekâ destekli aile finans, bütçe, varlık ve otomobil hedefi yönetim uygulaması.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

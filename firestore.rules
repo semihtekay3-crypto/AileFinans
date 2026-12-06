@@ -1,0 +1,257 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidFamilyProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.familyName is string && data.familyName.size() >= 1 && data.familyName.size() <= 60 &&
+             data.memberCount is int && data.memberCount >= 1 && data.memberCount <= 12 &&
+             data.primarySalary is number && data.primarySalary >= 0 && data.primarySalary <= 100000000 &&
+             data.secondarySalary is number && data.secondarySalary >= 0 && data.secondarySalary <= 100000000 &&
+             data.otherIncome is number && data.otherIncome >= 0 && data.otherIncome <= 100000000 &&
+             data.comfortBufferPercent is number && data.comfortBufferPercent >= 0 && data.comfortBufferPercent <= 50 &&
+             data.carGoalTitle is string && data.carGoalTitle.size() >= 1 && data.carGoalTitle.size() <= 80 &&
+             data.carGoalTargetTry is number && data.carGoalTargetTry >= 1000 && data.carGoalTargetTry <= 1000000000 &&
+             data.carGoalCurrentTry is number && data.carGoalCurrentTry >= 0 && data.carGoalCurrentTry <= 1000000000 &&
+             data.carAnnualInflationPct is number && data.carAnnualInflationPct >= 0 && data.carAnnualInflationPct <= 200 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidExpenseTransaction(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.category is string && data.category in ['MARKET', 'KONUT', 'COCUK', 'ULASIM', 'SAGLIK', 'YASAM', 'FATURA', 'DIGER'] &&
+             data.amountTry is number && data.amountTry > 0 && data.amountTry <= 100000000 &&
+             data.dateEpochMs is int && data.dateEpochMs > 0 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 250)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidInstallmentDebt(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.debtType is string && data.debtType in ['KREDI_KARTI', 'IHTIYAC_KREDISI', 'KONUT_KREDISI', 'TAKSIT', 'DIGER_BORC'] &&
+             data.monthlyPaymentTry is number && data.monthlyPaymentTry > 0 && data.monthlyPaymentTry <= 50000000 &&
+             data.totalMonths is int && data.totalMonths >= 1 && data.totalMonths <= 360 &&
+             data.paidMonths is int && data.paidMonths >= 0 && data.paidMonths <= data.totalMonths &&
+             data.totalAmountTry is number && data.totalAmountTry > 0 && data.totalAmountTry <= 500000000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFamilyAsset(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.assetType is string && data.assetType in ['TL_NAKIT', 'ALTIN_GRAM', 'USD', 'EUR', 'MEVDUAT', 'FON_HISSE'] &&
+             data.quantity is number && data.quantity >= 0 && data.quantity <= 1000000000 &&
+             data.averageCostTry is number && data.averageCostTry >= 0 && data.averageCostTry <= 1000000000 &&
+             data.annualYieldPct is number && data.annualYieldPct >= 0 && data.annualYieldPct <= 200 &&
+             data.forCarGoal is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSavingsGoal(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.category is string && data.category in ['OTOMOBIL', 'ACIL_DURUM', 'EGITIM', 'TATIL', 'EV', 'DIGER'] &&
+             data.targetAmountTry is number && data.targetAmountTry > 0 && data.targetAmountTry <= 1000000000 &&
+             data.currentAmountTry is number && data.currentAmountTry >= 0 && data.currentAmountTry <= 1000000000 &&
+             data.annualPriceInflationPct is number && data.annualPriceInflationPct >= 0 && data.annualPriceInflationPct <= 200 &&
+             data.priority is int && data.priority >= 1 && data.priority <= 5 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- USER PROFILE & SCOPED FINANCIAL COLLECTIONS ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'familyName', 'memberCount',
+                         'primarySalary', 'secondarySalary', 'otherIncome',
+                         'comfortBufferPercent', 'carGoalTitle', 'carGoalTargetTry',
+                         'carGoalCurrentTry', 'carAnnualInflationPct',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'familyName', 'memberCount',
+                         'primarySalary', 'secondarySalary', 'otherIncome',
+                         'comfortBufferPercent', 'carGoalTitle', 'carGoalTargetTry',
+                         'carGoalCurrentTry', 'carAnnualInflationPct',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidFamilyProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidFamilyProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'familyName', 'memberCount',
+                         'primarySalary', 'secondarySalary', 'otherIncome',
+                         'comfortBufferPercent', 'carGoalTitle', 'carGoalTargetTry',
+                         'carGoalCurrentTry', 'carAnnualInflationPct',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Daily Expenses
+      match /transactions/{transactionId} {
+        allow get: if isOwner(userId) && isValidId(transactionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(transactionId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'category', 'amountTry', 'dateEpochMs', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'category', 'amountTry', 'dateEpochMs', 'note', 'createdAt', 'updatedAt']) &&
+                         isValidExpenseTransaction(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(transactionId) &&
+                         isValidExpenseTransaction(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'category', 'amountTry', 'dateEpochMs', 'note', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(transactionId);
+      }
+
+      // Installments & Debts
+      match /installments/{installmentId} {
+        allow get: if isOwner(userId) && isValidId(installmentId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(installmentId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'debtType', 'monthlyPaymentTry',
+                           'totalMonths', 'paidMonths', 'totalAmountTry',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'debtType', 'monthlyPaymentTry',
+                           'totalMonths', 'paidMonths', 'totalAmountTry',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidInstallmentDebt(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(installmentId) &&
+                         isValidInstallmentDebt(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'debtType', 'monthlyPaymentTry',
+                           'totalMonths', 'paidMonths', 'totalAmountTry', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(installmentId);
+      }
+
+      // Family Assets & Savings
+      match /assets/{assetId} {
+        allow get: if isOwner(userId) && isValidId(assetId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(assetId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'assetType', 'quantity',
+                           'averageCostTry', 'annualYieldPct', 'forCarGoal',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'assetType', 'quantity',
+                           'averageCostTry', 'annualYieldPct', 'forCarGoal',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidFamilyAsset(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(assetId) &&
+                         isValidFamilyAsset(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'assetType', 'quantity',
+                           'averageCostTry', 'annualYieldPct', 'forCarGoal', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(assetId);
+      }
+
+      // Additional Family Goals
+      match /goals/{goalId} {
+        allow get: if isOwner(userId) && isValidId(goalId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(goalId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'category', 'targetAmountTry',
+                           'currentAmountTry', 'annualPriceInflationPct', 'priority',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'category', 'targetAmountTry',
+                           'currentAmountTry', 'annualPriceInflationPct', 'priority',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidSavingsGoal(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(goalId) &&
+                         isValidSavingsGoal(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'category', 'targetAmountTry',
+                           'currentAmountTry', 'annualPriceInflationPct', 'priority', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(goalId);
+      }
+    }
+  }
+}

@@ -1,0 +1,174 @@
+{
+  "entities": {
+    "FamilyProfile": {
+      "title": "FamilyProfile",
+      "description": "3-person family income, comfort buffer, and car goal configuration.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID" },
+        "familyName": { "type": "string", "description": "Family display title" },
+        "memberCount": { "type": "integer", "description": "Number of family members" },
+        "primarySalary": { "type": "number", "description": "Primary monthly net salary in TRY" },
+        "secondarySalary": { "type": "number", "description": "Secondary monthly net salary in TRY" },
+        "otherIncome": { "type": "number", "description": "Other monthly income in TRY" },
+        "comfortBufferPercent": { "type": "number", "description": "Lifestyle comfort buffer percentage" },
+        "carGoalTitle": { "type": "string", "description": "Primary vehicle goal title" },
+        "carGoalTargetTry": { "type": "number", "description": "Car goal target price in TRY (default 1800000)" },
+        "carGoalCurrentTry": { "type": "number", "description": "Current dedicated car savings in TRY" },
+        "carAnnualInflationPct": { "type": "number", "description": "Expected annual car price inflation percent" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation (FieldValue.serverTimestamp())" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update (FieldValue.serverTimestamp())" }
+      },
+      "required": [
+        "userId",
+        "familyName",
+        "memberCount",
+        "primarySalary",
+        "secondarySalary",
+        "otherIncome",
+        "comfortBufferPercent",
+        "carGoalTitle",
+        "carGoalTargetTry",
+        "carGoalCurrentTry",
+        "carAnnualInflationPct",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExpenseTransaction": {
+      "title": "ExpenseTransaction",
+      "description": "Daily household expense record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID" },
+        "title": { "type": "string", "description": "Expense title" },
+        "category": {
+          "type": "string",
+          "enum": ["MARKET", "KONUT", "COCUK", "ULASIM", "SAGLIK", "YASAM", "FATURA", "DIGER"],
+          "description": "Expense category"
+        },
+        "amountTry": { "type": "number", "description": "Expense amount in TRY" },
+        "dateEpochMs": { "type": "integer", "description": "Transaction date in epoch milliseconds" },
+        "note": { "type": "string", "description": "Optional transaction note" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "title", "category", "amountTry", "dateEpochMs", "createdAt", "updatedAt"]
+    },
+    "InstallmentDebt": {
+      "title": "InstallmentDebt",
+      "description": "Recurring credit card installment or loan obligation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID" },
+        "title": { "type": "string", "description": "Installment or debt title" },
+        "debtType": {
+          "type": "string",
+          "enum": ["KREDI_KARTI", "IHTIYAC_KREDISI", "KONUT_KREDISI", "TAKSIT", "DIGER_BORC"],
+          "description": "Debt instrument type"
+        },
+        "monthlyPaymentTry": { "type": "number", "description": "Monthly payment in TRY" },
+        "totalMonths": { "type": "integer", "description": "Total installment count" },
+        "paidMonths": { "type": "integer", "description": "Paid installment count" },
+        "totalAmountTry": { "type": "number", "description": "Total original principal/amount in TRY" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": [
+        "userId",
+        "title",
+        "debtType",
+        "monthlyPaymentTry",
+        "totalMonths",
+        "paidMonths",
+        "totalAmountTry",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FamilyAsset": {
+      "title": "FamilyAsset",
+      "description": "Family savings or investment asset holding.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID" },
+        "name": { "type": "string", "description": "Asset holding display name" },
+        "assetType": {
+          "type": "string",
+          "enum": ["TL_NAKIT", "ALTIN_GRAM", "USD", "EUR", "MEVDUAT", "FON_HISSE"],
+          "description": "Asset class"
+        },
+        "quantity": { "type": "number", "description": "Asset units (grams, USD, EUR, or TRY)" },
+        "averageCostTry": { "type": "number", "description": "Average unit purchase price in TRY" },
+        "annualYieldPct": { "type": "number", "description": "Expected annual nominal yield percent" },
+        "forCarGoal": { "type": "boolean", "description": "Whether allocated to the car purchase goal" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": [
+        "userId",
+        "name",
+        "assetType",
+        "quantity",
+        "averageCostTry",
+        "annualYieldPct",
+        "forCarGoal",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavingsGoal": {
+      "title": "SavingsGoal",
+      "description": "Secondary or custom family savings goal.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID" },
+        "title": { "type": "string", "description": "Goal title" },
+        "category": {
+          "type": "string",
+          "enum": ["OTOMOBIL", "ACIL_DURUM", "EGITIM", "TATIL", "EV", "DIGER"],
+          "description": "Goal category"
+        },
+        "targetAmountTry": { "type": "number", "description": "Target amount in TRY" },
+        "currentAmountTry": { "type": "number", "description": "Current accumulated amount in TRY" },
+        "annualPriceInflationPct": { "type": "number", "description": "Expected annual price inflation percent" },
+        "priority": { "type": "integer", "description": "Priority rank 1 to 5" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": [
+        "userId",
+        "title",
+        "category",
+        "targetAmountTry",
+        "currentAmountTry",
+        "annualPriceInflationPct",
+        "priority",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/FamilyProfile" },
+      "description": "Per-user family financial profile and primary car goal configuration."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/ExpenseTransaction" },
+      "description": "Daily household expenses owned by the authenticated user."
+    },
+    "/users/{userId}/installments/{installmentId}": {
+      "schema": { "$ref": "#/entities/InstallmentDebt" },
+      "description": "Active installment plans and debt obligations owned by the authenticated user."
+    },
+    "/users/{userId}/assets/{assetId}": {
+      "schema": { "$ref": "#/entities/FamilyAsset" },
+      "description": "Family savings and investment holdings (TL, Gold, USD, EUR, Deposit, Funds)."
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/SavingsGoal" },
+      "description": "Additional family financial goals."
+    }
+  }
+}

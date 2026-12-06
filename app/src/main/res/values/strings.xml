@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">AileFinans AI</string>
+    <string name="nav_home">Özet</string>
+    <string name="nav_budget">Bütçe</string>
+    <string name="nav_economy">Ekonomi</string>
+    <string name="nav_assets">Varlık</string>
+    <string name="nav_goals">Hedef</string>
+    <string name="nav_ai">AI</string>
+    <string name="auth_title">AileFinans AI</string>
+    <string name="auth_subtitle">Türkiye ekonomisinde aile alım gücünüzü koruyan akıllı kişisel finans ve hedef yönetimi.</string>
+    <string name="auth_google_button">Google ile Devam Et</string>
+    <string name="settings_title">Ayarlar ve API Yapılandırması</string>
+    <string name="sign_out">Çıkış Yap</string>
+    <string name="retry">Tekrar Dene</string>
+</resources>
